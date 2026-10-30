@@ -1,0 +1,5 @@
+#!/home/wsl/Documents/Projects/ai_news_bot/ainewsbot_env/bin/python3.11
+
+from idlelib.pyshell import main
+if __name__ == '__main__':
+    main()

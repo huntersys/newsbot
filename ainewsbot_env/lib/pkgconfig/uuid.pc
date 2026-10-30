@@ -1,0 +1,11 @@
+prefix=/home/wsl/Documents/Projects/ai_news_bot/ainewsbot_env
+exec_prefix=/home/wsl/Documents/Projects/ai_news_bot/ainewsbot_env
+libdir=/home/wsl/Documents/Projects/ai_news_bot/ainewsbot_env/lib
+includedir=/home/wsl/Documents/Projects/ai_news_bot/ainewsbot_env/include
+
+Name: uuid
+Description: Universally unique id library
+Version: 2.32.1
+Requires:
+Cflags: -I${includedir}/uuid
+Libs: -L${libdir} -luuid
