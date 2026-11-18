@@ -11,7 +11,9 @@ KST = ZoneInfo("Asia/Seoul")
 from dotenv import load_dotenv
 load_dotenv()
 
-print("confnfffff")
+print("config loaded")
+
+
 # =========================
 # Telegram
 # =========================

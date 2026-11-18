@@ -1,0 +1,2 @@
+file '/home/huntersys/Documents/Projects/PORTFOLIO Projects/newsbot/output/test_ai_news_assets/scene_001.mp3'
+file '/home/huntersys/Documents/Projects/PORTFOLIO Projects/newsbot/output/test_ai_news_assets/scene_002.mp3'

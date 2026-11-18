@@ -1,6 +1,9 @@
 
+from typing import Any
+
 from collectors.rss import collect_rss_news
 
+from database import Article
 from processing.deduplicate import filter_new_articles, deduplicate_similar_articles
 from processing.filter import (
     filter_relevant_articles,
@@ -118,7 +121,7 @@ def main():
     print("\n🧠 LLM relevance analysis...")
     print("-" * 60)
 
-    relevant_articles = []
+    relevant_articles: list[tuple[Article, dict[str, Any]]] = []
 
     for index, article in enumerate(
         candidates,
@@ -211,12 +214,8 @@ def main():
 
         if relevant and score >= LLM_MIN_SCORE:
 
-            relevant_articles.append(
-                (
-                    article,
-                    result,
-                )
-            )
+            relevant_articles.append((article, result))
+            
 
             print("✅ ACCEPTED")
 
@@ -226,7 +225,7 @@ def main():
 
 
     # ========================================================
-    # 6. Similar News Deduplication
+    # 7. Similar News Deduplication
     # ========================================================
 
     print("\n🧹 Checking similar news...")
@@ -252,24 +251,20 @@ def main():
 
 
     # ========================================================
-    # 7. Select Top News
+    # 8. Select Top News
     # ========================================================
 
     TOP_NEWS_LIMIT = 10
 
     relevant_articles = sorted(
         relevant_articles,
-        key=lambda item: item[1].get(
-            "score",
-            0,
-        ),
+        
+        key=lambda item: item[1].get("score",0),
         reverse=True,
     )
 
-    relevant_articles = relevant_articles[
-        :TOP_NEWS_LIMIT
-    ]
-
+    relevant_articles = relevant_articles[:TOP_NEWS_LIMIT]
+    
     print(
         f"🏆 Top news selected: "
         f"{len(relevant_articles)}"
@@ -279,7 +274,7 @@ def main():
 
 
     # ========================================================
-    # 8. Final Results
+    # 9. Final Results
     # ========================================================
 
     print("\n" + "=" * 60)
@@ -292,7 +287,7 @@ def main():
     print("=" * 60)
 
     # ========================================================
-    # 9. Telegram
+    # 10. Telegram
     # ========================================================
 
     for article, result in relevant_articles:
@@ -325,7 +320,7 @@ def main():
             )
 
     # ========================================================
-    # 10. Statistics
+    # 11. Statistics
     # ========================================================
 
     total = get_article_count()

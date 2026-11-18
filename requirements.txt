@@ -3,3 +3,9 @@ requests
 python-dotenv
 APScheduler
 SQLAlchemy
+langchain-groq
+pillow
+edge-tts
+beautifulsoup4
+trafilatura
+pytest
