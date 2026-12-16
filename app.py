@@ -11,6 +11,8 @@ from processing.filter import (
     is_recent_news
 )
 from processing.llm_classifier import classify_article
+from processing.article_extractor import extract_article
+from processing.summarize import summarize_article
 
 
 from storage.sqlite import (
@@ -18,9 +20,10 @@ from storage.sqlite import (
     save_article,
     get_article_count,
 )
-
-from telegram.formatter import format_article
-from telegram.bot import send_message
+from telegram.news_card import create_news_card
+from telegram.formatter import format_article_en, format_article_uz
+from telegram.bot import send_message, send_photo
+from processing.article_extractor import extract_article, extract_article_image, get_original_url
 
 
 # ============================================================
@@ -67,7 +70,7 @@ def main():
     articles = [
         article
         for article in articles
-        if is_recent_news(article, days=7)
+        if is_recent_news(article, days=15)  # !!TODO: Change to 7 days "TODO"
     ]
 
     print(
@@ -286,38 +289,123 @@ def main():
 
     print("=" * 60)
 
+    
     # ========================================================
-    # 10. Telegram
+    # 10. Extract, Summarize and Publish to Telegram
     # ========================================================
 
     for article, result in relevant_articles:
 
-        print(
-            f"\n📤 Posting: "
-            f"{article.title}"
-        )
+        print(f"\n📤 Processing: {article.title}")
 
-        message = format_article(
-            article
-        )
+        # ----------------------------------------------------
+        # Extract full article text
+        # ----------------------------------------------------
 
-        success = send_message(
-            message
-        )
+        print("📄 Extracting article text...")
 
-        if success:
+        try:
+            print(f"Article URL: {article.url}")
+            article_text = extract_article(article)
 
-            save_article(article)
+        except Exception as e:
+            print(f"❌ Extraction error: {e}")
+            continue
 
-            print(
-                "✅ Posted to Telegram"
+        if not article_text:
+            print("⏭️ Article extraction failed. Skipping.")
+            continue                                              # TODO: Should we continue to next article instead of breaking? change to "continue"
+
+        print(f"✅ Extracted: {len(article_text)} characters")
+
+        # ----------------------------------------------------
+        # Generate bilingual news
+        # ----------------------------------------------------
+
+        print("🧠 Generating English + Uzbek news...")
+
+        try:
+            news = summarize_article(article_text)
+
+        except Exception as e:
+            print(f"❌ Summarization error: {e}")
+            continue
+
+        print("✅ Bilingual summary generated")
+
+        # # ----------------------------------------------------
+        # # Format Telegram message
+        # # ----------------------------------------------------
+
+        # try:
+        #     message = format_article(
+        #         article,
+        #         news,
+        #     )
+
+        # except Exception as e:
+        #     print(f"❌ Formatting error: {e}")
+        #     continue
+
+        
+        # ----------------------------------------------------
+        # Publish separate English and Uzbek Telegram posts
+        # ----------------------------------------------------
+
+        print("📨 Sending English and Uzbek posts to Telegram...")
+
+            # Create and publish separate English and Uzbek news cards
+        try:
+            message_en = format_article_en(article, news)
+            message_uz = format_article_uz(article, news)
+
+            card_en = create_news_card(
+                article=article,
+                news=news,
+                language="en",
+                output_path="storage/news_cards/news_en.png",
             )
 
+            card_uz = create_news_card(
+                article=article,
+                news=news,
+                language="uz",
+                output_path="storage/news_cards/news_uz.png",
+            )
+
+        except Exception as e:
+            print(f"❌ Post preparation error: {e}")
+            continue
+
+        # English post
+        image_en_sent = send_photo(card_en)
+        if not image_en_sent:
+            print("⚠️ English card image failed")
+
+        success_en = send_message(message_en)
+
+        if success_en:
+            print("✅ English post sent")
         else:
+            print("❌ English post failed")
 
-            print(
-                "❌ Telegram post failed"
-            )
+        # Uzbek post
+        image_uz_sent = send_photo(card_uz)
+        if not image_uz_sent:
+            print("⚠️ Uzbek card image failed")
+
+        success_uz = send_message(message_uz)
+
+        if success_uz:
+            print("✅ Uzbek post sent")
+        else:
+            print("❌ Uzbek post failed")
+
+        if success_en and success_uz:
+            save_article(article)
+            print("✅ Article marked as published")
+        else:
+            print("⚠️ Article not marked as published: one or both text posts failed")
 
     # ========================================================
     # 11. Statistics

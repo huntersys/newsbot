@@ -9,3 +9,7 @@ edge-tts
 beautifulsoup4
 trafilatura
 pytest
+
+
+newspaper3k>=0.2 
+googlenewsdecoder
